@@ -35,3 +35,16 @@ test("AI web search has explicit paid action, visible sources, and candidate lab
  const rows=vm.runInContext('resultRows([{id:"web-1",name:"Teszt",city:"Debrecen",category:"Autókereskedés",website:"https://example.com",source:"AI webkeresés",sourceUrl:"https://example.org",sourceTitle:"<script>test</script>"}])',context);
  assert.ok(rows.includes("AI forrás"));assert.ok(rows.includes("Weboldaljelölt"));assert.ok(rows.includes("Ellenőrzendő"));assert.ok(rows.includes("&lt;script&gt;"));assert.ok(!rows.includes("<script>"));
 });
+test("offer draft uses real measured audit gaps; no fabricated prices; print escapes content",()=>{
+ const audit={version:1,checkedAt:"2026-12-24T12:00:00Z",requestedUrl:"https://example.com/",finalUrl:"https://example.com/",httpStatus:200,elapsedMs:32,bytes:100,...analyzeHtml("<html><title>Test</title><body><h1>Test</h1></body></html>","https://example.com/")};
+ const lead=cleanLead({...sample,audit});
+ const context=vm.createContext({localStorage:{getItem:key=>key==="leadfinder.leads"?JSON.stringify([lead]):null,setItem(){}},URL,crypto:{randomUUID},setTimeout,clearTimeout,console});
+ vm.runInContext(source.slice(0,bootstrap),context);
+ const draft=vm.runInContext("offerLeadId=leads[0].id;offerDraft=newOffer(leads[0]);offerDraft",context);
+ assert.equal(draft.basis,"audit");assert.equal(draft.taxMode,"unset");assert.ok(draft.items.length>0);assert.ok(draft.items.every(i=>i.unitPrice===null));
+ assert.ok(draft.intro.includes("Meta leírás"));
+ assert.equal(vm.runInContext("offerTotalsClient(offerDraft).total",context),null);
+ const view=vm.runInContext("offersPage()",context);assert.ok(view.includes("Ajánlat mentése"));assert.ok(view.includes("Add meg az árat"));assert.ok(view.includes("Nyomtatás / PDF"));
+ const printed=vm.runInContext("offerDraft.recipient='<script>bad</script>';offerDocument(offerDraft)",context);
+ assert.ok(printed.includes("TERVEZET"));assert.ok(printed.includes("&lt;script&gt;"));assert.ok(!printed.includes("<script>"));
+});

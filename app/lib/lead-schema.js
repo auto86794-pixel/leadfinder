@@ -1,3 +1,4 @@
+import {cleanOffer} from "./offer-schema.js";
 import {cleanAssessment} from "./ai-schema.js";
 import {cleanAudit,cleanDate} from "./audit-schema.js";
 const fields=["id","name","category","city","address","phone","email","website","source","sourceUrl","sourceTitle","websiteSourceUrl","webModel","notes","date","savedDate","nextAction","contactMethod"];
@@ -12,7 +13,7 @@ export function cleanLead(value){
  out.priority=["Normál","Magas","Alacsony"].includes(value.priority)?value.priority:"Normál";
  out.nextContact=cleanDate(value.nextContact);out.lastContact=cleanDate(value.lastContact);
  out.contactMethod=["","Telefon","E-mail","Személyes","Egyéb"].includes(out.contactMethod)?out.contactMethod:"";
- const audit=cleanAudit(value.audit);if(audit)out.audit=audit;const assessment=cleanAssessment(value.aiAssessment);if(assessment&&!out.demo)out.aiAssessment=assessment;
+ const audit=cleanAudit(value.audit);if(audit)out.audit=audit;const assessment=cleanAssessment(value.aiAssessment);if(assessment&&!out.demo)out.aiAssessment=assessment;const offer=cleanOffer(value.offer);if(offer&&!out.demo)out.offer=offer;
  return out
 }
 export function parseChanges(value){

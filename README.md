@@ -1,6 +1,6 @@
-# LeadFinder 1.5 – Cívis Web Stúdió
+# LeadFinder 1.6 – Cívis Web Stúdió
 
-Magyar nyelvű, egyadminos ügyfélszerzési fejlesztői pilot. Az 1.4 teljes funkciókészlete, opcionális, tényleges OpenAI-hostolt webes keresőeszközzel bővítve. Az ingyenes OSM kereső változatlanul választható.
+Magyar nyelvű, egyadminos ügyfélszerzési fejlesztői pilot. Az 1.5 teljes funkciókészlete, szerkeszthető, nyomtatható ajánlatkészítővel bővítve. Az ingyenes OSM kereső változatlanul választható.
 
 ## Funkciók
 
@@ -21,7 +21,7 @@ Magyar nyelvű, egyadminos ügyfélszerzési fejlesztői pilot. Az 1.4 teljes fu
 
 1. Csomagold ki a projektet; a package.json fájl legyen a Git-repository gyökerében. Az összes fájlt töltsd fel a saját Git repositorydba, az .env.local, .vercel és node_modules könyvtárak nélkül.
 2. A jelenlegi privát pilot a **leadfinder-c4t1** Vercel-projektben fut, az auto86794-pixel/leadfinder GitHub repositoryból. Frissítéshez ne hozz létre új Vercel-projektet; másold az új csomag teljes tartalmát a meglévő Git-mappába (a .git könyvtárat ne töröld), commit és push. Régió: Frankfurt (fra1). Framework: Next.js.
-3. A Neon projekt neve **LeadFinder**, régiója Frankfurt, adatbázisa **leadfinder**. A db/001_init.sql sémát a létrehozott külön adatbázison már alkalmaztuk; új adatbázis esetén futtasd egyszer a Neon SQL Editorban. Az 1.3 db/002_ai_usage.sql migrációját is alkalmazd (a külön LeadFinder adatbázison már létrehoztuk). Az 1.5 nem igényel új SQL-migrációt. A leadtábla szerkezete nem változik.
+3. A Neon projekt neve **LeadFinder**, régiója Frankfurt, adatbázisa **leadfinder**. A db/001_init.sql sémát a létrehozott külön adatbázison már alkalmaztuk; új adatbázis esetén futtasd egyszer a Neon SQL Editorban. Az 1.3 db/002_ai_usage.sql migrációját is alkalmazd (a külön LeadFinder adatbázison már létrehoztuk). Az 1.6 nem igényel új SQL-migrációt. A leadtábla szerkezete nem változik.
 4. Vercel Project Settings > Environment Variables: DATABASE_URL (Neon pooled connection URI), AUTH_SECRET (legalább 32 karakter), ADMIN_PASSWORD (legalább 16 karakter). A létrehozott Vercel-projektben ezek szerveroldali, érzékeny változóként már beállítottak. A leadfinder-c4t1 projektben a felhasználó már beállította saját ADMIN_PASSWORD értékét; frissítéshez nem kell átírni. Ne másold be nyilvános Gitbe vagy chatbe.
 5. Új deploy után az alkalmazás kezdőlapján jelentkezz be. A fejlécben a „Neon felhőmentés aktív” csak sikeres adatbázis-lekérés után jelenik meg.
 6. Üzleti célú Vercel-üzemeltetéshez válassz jogosult csomagot; a Hobby csomag személyes vagy nem kereskedelmi használatra szolgál. Éles domain csak a számlázási és jogosultsági feltételek rendezése után.
@@ -35,6 +35,14 @@ Magyar nyelvű, egyadminos ügyfélszerzési fejlesztői pilot. Az 1.4 teljes fu
 4. Új deploy, belépés, AI minősítés menü: kapcsolat ellenőrzése. A keresőben az AI értelmezés gomb csak akkor aktív, ha konfigurált a kulcs, elérhető a kvótatábla és van még napi keret. A CRM egyedi lead részleteiben külön indítható a minősítés.
 5. Mindkét AI-hívás csak kifejezett gombnyomásra indul. Az AI értelmezésnek átadott szabad szövegbe ne írj személyes vagy bizalmas adatot; a nyilvánvaló e-mailt, magyar telefonszámot és HTTP(S) URL-t a szerver elutasítja, de ez nem teljes anonimizálás. A minősítéshez csak megengedett tevékenységkategória, a weboldal- és kapcsolatmezők jelenléte, valamint a mentett audit ellenőrzési jelzései kerülnek a külső API-hoz; cégnevet, URL-t, kapcsolati adatot, jegyzetet vagy HTML-t nem továbbítunk. A kérésben store:false szerepel; ez önmagában nem jelent nulla szolgáltatói adatmegőrzést.
 6. Az AI által javasolt szolgáltatások csak az adott jelekhez hozzárendelt listából választhatók. A minősítés címkéje szabályalapú és nem vásárlási szándék, üzletkötési valószínűség vagy garantált SEO-eredmény. A szöveges ajánlás tévedhet, ellenőrizd. Az AI-kulcs hiányában az összes korábbi funkció és a már mentett értékelések elérhetők.
+
+## 1.6 – Ajánlatkészítő
+
+- Mentett, nem minta lead részletei > Ajánlat készítése, vagy az Ajánlatok menü. A mentett AI-minősítés szolgáltatásazonosítóiból, ennek hiányában a webaudit technikai jeleiből, vagy kézi igényfelméréshez indul szerkeszthető tervezet. Nem indít új fizetős AI-hívást.
+- Az ajánlatadó és címzett adatai, tárgy, bevezető, legfeljebb 12 tétel, tartalom, mennyiség, egységár, árkezelés, érvényesség, ütemezés és fizetési feltételek szabadon szerkeszthetők. Az árak, adókezelés és ÁFA-mérték nincs automatikusan meghatározva. A véglegesítés csak a szükséges mezők kitöltésével engedélyezett.
+- Ajánlat mentése: a meglévő Neon JSONB leadrekordhoz, JSON biztonsági mentéshez; a CSV-ben ajánlatszám, állapot és kiszámított fizetendő összeg.
+- Tervezet, véglegesítve, kiküldve (kézi jelölés). Az utóbbi nem küld e-mailt; a korai értékesítési állapotot az Ajánlat státuszba lépteti. Nyomtatás / PDF: a böngésző nyomtatási párbeszédében válaszd a Mentés PDF-ként opciót. Nem végleges vagy lejárt ajánlat tervezetként jelenik meg.
+- Leadenként egy aktuális ajánlat; nincs verziótörténet. A korábbi kliensverzió ne legyen megnyitva ugyanahhoz az adatbázishoz. A mentett audit vagy minősítés módosítása nem írja felül a már elkészített ajánlatot.
 
 ## 1.5 – AI webes vállalkozáskeresés
 
@@ -72,7 +80,7 @@ A helyi dev környezethez lehetőleg külön Neon fejlesztői branch használata
 ## Fontos korlátok
 
 - Az alkalmazás egyetlen adminisztrátori munkatér. Ügyfélfiókok, többfelhasználós jogosultságok és előfizetések későbbi fejlesztés.
-- A CRM-módosítások rekordalapon, utolsó sikeres mentés elve szerint szinkronizálódnak; a keresési előzmények böngészőhelyiek. Az 1.5-re frissítés után használd az új verziót minden eszközön, mert korábbi kliensek mentése felülírhatja az új mezőket. A helyi tartalékadatok miatt csak megbízható eszközön használd.
+- A CRM-módosítások rekordalapon, utolsó sikeres mentés elve szerint szinkronizálódnak; a keresési előzmények böngészőhelyiek. Az 1.6-ra frissítés után használd az új verziót minden eszközön, mert korábbi kliensek mentése felülírhatja az új mezőket. A helyi tartalékadatok miatt csak megbízható eszközön használd.
 - A nyílt térképadatbázis nem teljes cégnyilvántartás, az Overpass rendelkezésre állása változhat. Az alkalmazás nem állítja, hogy egy hiányzó rekordmező valódi weboldalhiányt jelent.
 - Az OSM-adatok forrása és ODbL licence az exportban is szerepel. A céges megkeresés előtt ellenőrizd az adat pontosságát és a jogszerű felhasználást.
 - A mintaadatok fiktívek és külön jelöltek. A szoftver nem küld automatikusan e-mailt.
@@ -82,6 +90,4 @@ A helyi dev környezethez lehetőleg külön Neon fejlesztői branch használata
 
 ## Ellenőrzés
 
-28 helyi JS egységteszt: sikeres, köztük 8 új AI webes keresési és megjelenítési ellenőrzés. Next.js production build: sikeres. Hat helyi HTTP-smoke ellenőrzés: sikeres (hitelesítés, origin, fizetős művelet jóváhagyása, bemenet, kvóta hiányában az API-hívás elmarad, verzió). A tesztelt OpenAI-válaszok szimuláltak; a kód nem futtatott fizetős API-kérést. Az 1.5-ös élő OpenAI webkeresés csak a felhasználó jóváhagyott gombnyomása után ellenőrizhető. A korábbi Neon/Vercel beállítások megmaradnak, nem kell új SQL-migráció vagy API-kulcs. Az 1.4-es élő Overpass keresés HTTP 504 és hálózati hibával zárult, a két térképes forrás elérhetősége továbbra sem garantált. A DNS-hez nem történt módosítás.
-
-OpenAI technikai dokumentáció: https://developers.openai.com/api/docs/guides/tools-web-search ; https://developers.openai.com/api/docs/models/gpt-6-luna ; https://developers.openai.com/api/docs/pricing .
+33 helyi JS egység- és megjelenítési teszt sikeres, köztük 5 új ajánlatkészítő ellenőrzés. Next.js production build sikeres. A hitelesített kezdőlap, Ajánlatok menü, nyomtatási kód és hitelesítés nélküli API-hozzáférés helyi HTTP-smoke ellenőrzése sikeres. A PDF nyomtatási párbeszéd tényleges működését és az új ajánlat éles Neon-mentését az új deploy után kell ellenőrizni. Nem indítottunk fizetős AI-kérést. A korábbi Neon/Vercel beállítások megmaradnak, új SQL-migráció vagy API-kulcs nem kell. Az 1.4-es Overpass adatforrás elérhetősége továbbra sem garantált.
