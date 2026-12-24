@@ -1,0 +1,6 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {configured,checkPassword,issueSession,verifySession,sameOrigin} from "../app/lib/auth.js";
+test("session signature, expiry, password",()=>{process.env.ADMIN_PASSWORD="development-test-secret-01";process.env.AUTH_SECRET="test-secret-not-a-real-credential-00000001";const now=Date.now();assert.equal(configured(),true);assert.equal(checkPassword("invalid"),false);assert.equal(checkPassword("development-test-secret-01"),true);const token=issueSession(now);assert.equal(verifySession(token,now),true);assert.equal(verifySession(token+"x",now),false);assert.equal(verifySession(token,now+9*60*60*1000),false)});
+
+test("same-origin accepts the actual request Host but rejects other origins",()=>{const req=new Request("http://localhost:4177/api/audit",{method:"POST",headers:{host:"127.0.0.1:4177",origin:"http://127.0.0.1:4177"}});assert.equal(sameOrigin(req),true);assert.equal(sameOrigin(new Request("http://localhost:4177/api/audit",{method:"POST",headers:{host:"127.0.0.1:4177",origin:"https://another-example.test"}})),false);assert.equal(sameOrigin(new Request("https://leadfinder.example/api/audit",{method:"POST",headers:{host:"leadfinder.example",origin:"https://leadfinder.example"}})),true)});
