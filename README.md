@@ -1,4 +1,4 @@
-# LeadFinder 1.6.1 – Cívis Web Stúdió
+# LeadFinder 1.7 – Cívis Web Stúdió
 
 Magyar nyelvű, egyadminos ügyfélszerzési fejlesztői pilot. Az 1.5 teljes funkciókészlete, szerkeszthető, nyomtatható ajánlatkészítővel bővítve. Az ingyenes OSM kereső változatlanul választható.
 
@@ -35,6 +35,14 @@ Magyar nyelvű, egyadminos ügyfélszerzési fejlesztői pilot. Az 1.5 teljes fu
 4. Új deploy, belépés, AI minősítés menü: kapcsolat ellenőrzése. A keresőben az AI értelmezés gomb csak akkor aktív, ha konfigurált a kulcs, elérhető a kvótatábla és van még napi keret. A CRM egyedi lead részleteiben külön indítható a minősítés.
 5. Mindkét AI-hívás csak kifejezett gombnyomásra indul. Az AI értelmezésnek átadott szabad szövegbe ne írj személyes vagy bizalmas adatot; a nyilvánvaló e-mailt, magyar telefonszámot és HTTP(S) URL-t a szerver elutasítja, de ez nem teljes anonimizálás. A minősítéshez csak megengedett tevékenységkategória, a weboldal- és kapcsolatmezők jelenléte, valamint a mentett audit ellenőrzési jelzései kerülnek a külső API-hoz; cégnevet, URL-t, kapcsolati adatot, jegyzetet vagy HTML-t nem továbbítunk. A kérésben store:false szerepel; ez önmagában nem jelent nulla szolgáltatói adatmegőrzést.
 6. Az AI által javasolt szolgáltatások csak az adott jelekhez hozzárendelt listából választhatók. A minősítés címkéje szabályalapú és nem vásárlási szándék, üzletkötési valószínűség vagy garantált SEO-eredmény. A szöveges ajánlás tévedhet, ellenőrizd. Az AI-kulcs hiányában az összes korábbi funkció és a már mentett értékelések elérhetők.
+
+## 1.7 – Prémium belépőoldal
+
+- A felhasználó által választott 1. látványterv alapján osztott asztali nézet: balra irodai fotó debreceni háttérrel, jobbra a bézs, zöld-arany bejelentkezési felület.
+- 900 px alatt egymás alatti reszponzív elrendezés: felül a képes borító és alul a teljes belépési űrlap. A mobilbarát mezőméret legalább 52 px magas.
+- A helyi, generált WebP kép alig 112 KB, nem kell hozzá külső képforrás. A feliratok és belépőmezők valódi HTML-elemek, nem a kép részei.
+- A belépés, munkamenet és a CRM/Ajánlatok működési kódja nem változott. Új kulcs, SQL vagy adatbázis-változás nem szükséges.
+- 36 sikeres helyi teszt, sikeres Next.js build; a helyi production HTTP-smoke igazolta a bejelentkező űrlapot, a hibajelzést, a DOM-sorrendet, a kép és a CSS kiszolgálását, a hitelesített munkatér és a hitelesítetlen API-védelem működését. A mobilos CSS-szabályokat teszt ellenőrzi; tényleges mobilböngészős vizuális ellenőrzés az élesítés után következik.
 
 ## 1.6.1 – Ajánlatkészítő elérhetőségének javítása
 
@@ -88,7 +96,7 @@ A helyi dev környezethez lehetőleg külön Neon fejlesztői branch használata
 ## Fontos korlátok
 
 - Az alkalmazás egyetlen adminisztrátori munkatér. Ügyfélfiókok, többfelhasználós jogosultságok és előfizetések későbbi fejlesztés.
-- A CRM-módosítások rekordalapon, utolsó sikeres mentés elve szerint szinkronizálódnak; a keresési előzmények böngészőhelyiek. Az 1.6.1-re frissítés után használd az új verziót minden eszközön, mert korábbi kliensek mentése felülírhatja az új mezőket. A helyi tartalékadatok miatt csak megbízható eszközön használd.
+- A CRM-módosítások rekordalapon, utolsó sikeres mentés elve szerint szinkronizálódnak; a keresési előzmények böngészőhelyiek. Az 1.7-re frissítés után használd az új verziót minden eszközön, mert korábbi kliensek mentése felülírhatja az új mezőket. A helyi tartalékadatok miatt csak megbízható eszközön használd.
 - A nyílt térképadatbázis nem teljes cégnyilvántartás, az Overpass rendelkezésre állása változhat. Az alkalmazás nem állítja, hogy egy hiányzó rekordmező valódi weboldalhiányt jelent.
 - Az OSM-adatok forrása és ODbL licence az exportban is szerepel. A céges megkeresés előtt ellenőrizd az adat pontosságát és a jogszerű felhasználást.
 - A mintaadatok fiktívek és külön jelöltek. A szoftver nem küld automatikusan e-mailt.
