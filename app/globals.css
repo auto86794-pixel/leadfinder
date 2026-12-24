@@ -181,3 +181,13 @@
  .login-cover .login-hero-title{font-size:26px}
  .login-cover .login-panel{padding-inline:19px}
 }
+
+/* 1.8 — Cívis Web Stúdió / incoming web enquiries */
+.civis-import-panel{margin-bottom:18px;border-left:3px solid #47795a}
+.civis-import-panel .section-head{align-items:flex-start;gap:12px}
+.civis-import-panel .section-head p{margin:5px 0 0}
+.civis-import-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:15px 0 8px}
+.civis-import-row .actions{flex-wrap:wrap}
+.civis-import-row .smallnote{margin:3px 0 0}
+.civis-notes{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:600px){.civis-import-panel .section-head{flex-wrap:wrap}.civis-import-row{align-items:flex-start;flex-direction:column}.civis-import-row .actions{width:100%}.civis-import-row .actions .btn{flex:1 1 130px}}

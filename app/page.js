@@ -33,7 +33,7 @@ export default async function Page({searchParams}){
       <button className="btn primary" type="submit">Belépés</button>
      </form>:<><p className="login-config-note">A privát, egyadminos pilot még nincs konfigurálva.</p><div className="info"><strong>A Vercel Environment Variables felületén:</strong><p>DATABASE_URL, ADMIN_PASSWORD (legalább 16 karakter), AUTH_SECRET (legalább 32 karakter). Futtasd a csomagban szereplő SQL-migrációt, majd deployold újra.</p></div></>}
     </div>
-    <p className="login-footer">LeadFinder <span aria-hidden="true">·</span> Privát munkatér <span aria-hidden="true">·</span> 1.7</p>
+    <p className="login-footer">LeadFinder <span aria-hidden="true">·</span> Privát munkatér <span aria-hidden="true">·</span> 1.8</p>
    </section>
   </main>
  }
@@ -49,9 +49,9 @@ export default async function Page({searchParams}){
  <button className="navbutton" data-page="followups"><span className="ni">◉</span> Utánkövetés</button>
  <button className="navbutton" data-page="history"><span className="ni">↺</span> Keresési előzmények</button></nav>
  <div className="navlabel">RENDSZER</div><nav><button className="navbutton" data-page="sources"><span className="ni">◉</span> Adatforrások</button><button className="navbutton" data-page="help"><span className="ni">?</span> Súgó</button></nav>
- <div className="sidebar-bottom"><div className="sidecall"><div className="sidetitle"><span className="dot"/> Pilot verzió 1.7</div><p>Élő üzleti adatok, átlátható források.</p></div><div className="sidefoot">LeadFinder · Cívis Web Stúdió</div></div></aside>
+ <div className="sidebar-bottom"><div className="sidecall"><div className="sidetitle"><span className="dot"/> Pilot verzió 1.8</div><p>Élő üzleti adatok, átlátható források.</p></div><div className="sidefoot">LeadFinder · Cívis Web Stúdió</div></div></aside>
  <main><header className="topbar"><div className="top-left"><button id="menuToggle" aria-label="Menü" className="mobilemenu">☰</button><span className="crumb">Munkaterület</span><span className="slash">/</span><strong id="crumb">Vállalkozáskereső</strong></div><div className="top-right"><button className="live" id="cloudSync" title="Felhőmentés frissítése"><i/> Adatbázis ellenőrzése…</button><form action="/api/auth/logout" method="POST"><button type="submit" className="btn small">Kilépés</button></form></div></header>
- <div id="app"/><footer>LeadFinder · 1.7 &nbsp; • &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap közreműködők · ODbL</a><span id="storageFooter">Privát munkatér</span></footer></main></div>
+ <div id="app"/><footer>LeadFinder · 1.8 &nbsp; • &nbsp; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap közreműködők · ODbL</a><span id="storageFooter">Privát munkatér</span></footer></main></div>
  <div className="toast" id="toast" role="status"/><dialog id="modal"><div id="modalContent"/></dialog>
- <Script src="/leadfinder-1.6.1.js" strategy="afterInteractive"/></>
+ <Script src="/leadfinder-1.6.1.js?v=1.8" strategy="afterInteractive"/></>
 }
