@@ -27,3 +27,11 @@ test("AI module renders without key, escapes model output and shows saved eviden
  const view=vm.runInContext("aiView()",context),panel=vm.runInContext("aiPanel(leads[0])",context),search=vm.runInContext("searchPage()",context);
  assert.ok(view.includes("OPENAI_API_KEY"));assert.ok(view.includes("Ellenőrzendő"));assert.ok(panel.includes("&lt;script&gt;"));assert.ok(!panel.includes("<script>"));assert.ok(panel.includes("Weboldal és vállalkozási jelenlét"));assert.ok(search.includes("id=\"aiInterpret\" disabled"));
 });
+test("AI web search has explicit paid action, visible sources, and candidate labels",()=>{
+ const context=vm.createContext({localStorage:{getItem:()=>null,setItem(){}},URL,crypto:{randomUUID},setTimeout,clearTimeout,console});
+ vm.runInContext(source.slice(0,bootstrap),context);
+ let view=vm.runInContext("searchPage()",context);
+ assert.ok(view.includes("AI webes keresés indítása"));assert.ok(view.includes("fizetős API"));assert.ok(view.includes("OSM keresés"));assert.ok(view.includes('id="webSearch" disabled'));
+ const rows=vm.runInContext('resultRows([{id:"web-1",name:"Teszt",city:"Debrecen",category:"Autókereskedés",website:"https://example.com",source:"AI webkeresés",sourceUrl:"https://example.org",sourceTitle:"<script>test</script>"}])',context);
+ assert.ok(rows.includes("AI forrás"));assert.ok(rows.includes("Weboldaljelölt"));assert.ok(rows.includes("Ellenőrzendő"));assert.ok(rows.includes("&lt;script&gt;"));assert.ok(!rows.includes("<script>"));
+});

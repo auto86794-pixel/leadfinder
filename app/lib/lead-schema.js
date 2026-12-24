@@ -1,13 +1,13 @@
 import {cleanAssessment} from "./ai-schema.js";
 import {cleanAudit,cleanDate} from "./audit-schema.js";
-const fields=["id","name","category","city","address","phone","email","website","source","sourceUrl","notes","date","savedDate","nextAction","contactMethod"];
+const fields=["id","name","category","city","address","phone","email","website","source","sourceUrl","sourceTitle","websiteSourceUrl","webModel","notes","date","savedDate","nextAction","contactMethod"];
 const stages=["Új lead","Kapcsolatfelvétel","Ajánlat","Megnyert"];
 export function validId(v){return typeof v==="string"&&/^[a-zA-Z0-9._:-]{1,160}$/.test(v)}
 function url(v){if(!v)return "";try{const u=new URL(v);return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password?u.href:""}catch{return ""}}
 export function cleanLead(value){
  if(!value||typeof value!=="object"||!validId(value.id)||typeof value.name!=="string"||!value.name.trim())return null;
  const out={};for(const k of fields)out[k]=typeof value[k]==="string"?value[k].slice(0,k==="notes"?4000:1000):"";
- out.id=value.id;out.name=out.name.trim().slice(0,300);out.website=url(out.website);out.sourceUrl=url(out.sourceUrl);
+ out.id=value.id;out.name=out.name.trim().slice(0,300);out.website=url(out.website);out.sourceUrl=url(out.sourceUrl);out.websiteSourceUrl=url(out.websiteSourceUrl);
  out.status=stages.includes(value.status)?value.status:"Új lead";out.demo=value.demo===true;
  out.priority=["Normál","Magas","Alacsony"].includes(value.priority)?value.priority:"Normál";
  out.nextContact=cleanDate(value.nextContact);out.lastContact=cleanDate(value.lastContact);
