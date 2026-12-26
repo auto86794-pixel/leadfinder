@@ -1,0 +1,9 @@
+LeadFinder 2.2.0 – helyi fejlesztői tesztek
+- npm run check: 60/60 sikeres (55 korábbi + 5 új).
+- npm run build: sikeres, Next.js 16.5.3.
+- Chromium: árkatalógus mentése, audit alapján automatikus ár, Alap csomag,
+  havi karbantartás, 10% kedvezmény, 9000 Ft egyszeri + 4500 Ft/hó,
+  mentés és új böngészőből betöltés szimulált felhő API-val.
+- Korábbi ajánlat változatlan; fiktív adatok; mobil szélesség nem csúszik túl.
+- A4 PDF: egyoldalas mintadokumentum, külön egyszeri és havi összesítések.
+- Éles Neon, Git és Vercel nem módosult. Éles smoke test telepítés után.

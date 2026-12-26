@@ -226,3 +226,26 @@
 .offer-suggest small{display:block;margin-top:3px;font-size:12px;color:#51665a;overflow-wrap:anywhere;line-height:1.45}
 .offer-line .section-head{flex-wrap:wrap;gap:6px}
 @media(max-width:600px){.offer-visibility{padding:12px}.offer-suggest{grid-template-columns:20px minmax(0,1fr);padding:10px}.offer-suggest .tag{grid-column:2;justify-self:start}}
+
+/* 2.2 – pricing catalog and independent billing periods */
+.catalog-card{margin-bottom:18px}
+.catalog-card summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;color:#163f31}
+.catalog-card summary::marker{color:#16805a}
+.catalog-card details[open] summary{margin-bottom:12px}
+.catalog-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.catalog-row{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:10px;align-items:center;padding:9px 10px;border:1px solid #dce8df;border-radius:9px;background:#fff;font-size:13px;font-weight:600;min-width:0}
+.catalog-row small,.package-card small{display:block;color:#63756d;font-weight:400;margin-top:3px}
+.catalog-row input{width:100%;min-width:0}
+.package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}
+.package-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:13px;border:1px solid #d5e5dc;border-radius:10px;background:#fff}
+.package-card b{color:#145c42;font-size:14px;overflow-wrap:anywhere}
+.package-card .btn{margin-top:auto;white-space:normal;text-align:left}
+.offer-summary>.offer-period{display:grid;gap:8px;min-width:0}
+.offer-period h4{margin:0;color:#163f31;font-size:14px}
+.offer-period>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.offer-period+.offer-period{border-top:1px solid #b9d1c1;padding-top:14px;margin-top:8px}
+.offer-period b{white-space:nowrap}
+@media(max-width:850px){.catalog-list{grid-template-columns:1fr}}
+@media(max-width:650px){.package-grid{grid-template-columns:1fr}.catalog-row{grid-template-columns:minmax(0,1fr) 92px}.offer-period>div{gap:8px}.offer-summary .offer-grand b{font-size:1.05rem}}
+@media print{#offerPrintArea .offer-summary{display:block}#offerPrintArea .offer-period{break-inside:avoid}#offerPrintArea .offer-summary .offer-period>div{display:flex}}
+@media print{#offerPrintArea .quote-head .quote-draft{margin:4px 0 0;padding:0;border:0;font-size:9pt}#offerPrintArea .offer-summary{padding:9px 12px;gap:4px}#offerPrintArea .offer-period{gap:4px}#offerPrintArea .offer-period+.offer-period{padding-top:7px;margin-top:6px}#offerPrintArea .offer-summary .offer-grand{padding-top:6px}}

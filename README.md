@@ -107,3 +107,11 @@ A helyi dev környezethez lehetőleg külön Neon fejlesztői branch használata
 ## Ellenőrzés
 
 34 helyi JS egység- és megjelenítési teszt sikeres, köztük a CRM közvetlen gombjának, az egy- és többleades Ajánlatok nézetnek, az előtöltött auditnak és mentés nélküli előnézetnek a DOM-alapú ellenőrzése. Next.js production build sikeres. A hitelesített kezdőlap, Ajánlatok menü, nyomtatási kód és hitelesítés nélküli API-hozzáférés helyi HTTP-smoke ellenőrzése sikeres. A PDF nyomtatási párbeszéd tényleges működését és az új ajánlat éles Neon-mentését az új deploy után kell ellenőrizni. Nem indítottunk fizetős AI-kérést. A korábbi Neon/Vercel beállítások megmaradnak, új SQL-migráció vagy API-kulcs nem kell. Az 1.4-es Overpass adatforrás elérhetősége továbbra sem garantált.
+
+## 2.2.0 – Szolgáltatási árkatalógus és csomagajánló
+
+A telepítéshez lásd az OLVASS-EL.txt fájlt. A saját díjak helyi katalógusban
+tárolódnak, külön JSON-export/import lehetőséggel. A mentett ajánlati árak,
+a kedvezmény és a havi díjtípus a meglévő Neon JSONB payloadban maradnak.
+Nincs új adatbázis-migráció vagy fizetős AI-hívás. A régi verziójú
+ajánlatok alapértelmezésben egyszeri, kedvezmény nélküli ajánlatok.
