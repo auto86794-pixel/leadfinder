@@ -1,0 +1,57 @@
+LEADFINDER 2.1.0 – INTELLIGENS AJÁNLATKÉSZÍTŐ
+2026. december 26.
+A működő, 2.0.0 Cívis AI Engine verzióhoz készült frissítőcsomag.
+
+TELEPÍTÉS
+1. Mentsd le a jelenlegi LeadFinder projektmappát.
+2. Csomagold ki a ZIP-et, és a teljes tartalmát másold a meglévő
+   LeadFinder projekt gyökerébe, a fájlokat felülírva.
+   A meglévő többi fájlt ne töröld. Ha 2.0.0 óta helyben módosítottad az
+   érintett fájlokat, ellenőrizd az eltéréseket a SHA256 táblázat alapján.
+3. A szokásos Git-parancsok:
+   git add .
+   git commit -m "LeadFinder 2.1.0 - Intelligens ajanlatkeszito"
+   git push
+4. Vercel READY után nyisd meg a CRM-ben a TESZT – Cívis AI Engine 2.0
+   ügyfelet, és az Ajánlat készítése gombot. A korábbi két audit és az
+   új Cívis szolgáltatások legyenek elérhetők.
+5. Új ajánlatnál a mért gapekből javasolt tételek automatikusan
+   előkészülnek. Meglévő ajánlatnál válaszd ki, majd add hozzá a
+   Cívis javaslatokat; a régi tételek és áraik nem változnak.
+6. Állítsd be saját egységáraidat, az árkezelést és a cégadatokat.
+   Mentés, újratöltés, PDF; véglegesíts csak ellenőrzés után.
+   A rendszer nem küld e-mailt.
+
+MI VÁLTOZOTT?
+- A 23 ellenőrzés nyolc szolgáltatási körhöz kapcsolódik:
+  HTTPS, kereső/AI hozzáférés, technikai metaadatok, strukturált
+  adatok, tartalom és navigáció, AEO/ügyfélkérdések, kapcsolat és márka,
+  jogi információk technikai elérhetősége.
+- A fail/warn jelekből generált prioritás: magas / normál / opcionális.
+  Az unknown jelek nem fizetős feladatok. 80% alatti lefedettségnél nincs
+  automatikus Cívis javaslat. A teljesen rendben lévő audit nem eredményez
+  indokolatlan javítási tételt.
+- Minden generált tétel árazható és szerkeszthető, alapára nincs megadva.
+  A korábbi webes árkalkulációt és meglevő ajánlatokat változatlanul nyitja.
+  A hozzáadás nem duplikálja az adott Cívis szolgáltatásazonosítót;
+  a korábbi kézi tételekkel lehetséges tartalmi átfedést ellenőrizni kell.
+- A tételhez mentett auditforrás, weboldal, időpont és prioritás tartozik.
+  Új audit vagy URL-váltás esetén figyelmeztet, nem írja felül az ajánlatot.
+- A meglévő PDF, alap webaudit, CRM, AI-minősítés, Cívis leadimport,
+  JSON mentés/visszaállítás és a korábbi árkezelési logika megmarad.
+
+NINCS új SQL-migráció, új környezeti változó vagy fizetős AI-hívás.
+Ne módosítsd a Cívis Web Stúdió projektet. A Neon meglévő JSONB mezője
+tárolja a tételszintű auditforrást. Az éles 2.0.0 nem változott itt.
+
+ELLENŐRZÉS
+- 55/55 automatikus teszt, 0 hiba.
+- Next.js 16.5.3 production build sikeres.
+- A lefordított alkalmazás Chromium tesztje: új automatizált ajánlat,
+  meglévő ár megőrzése, kijelölt tétel hozzáadása, duplikáció kizárása,
+  mentés előtti adatbázis-írás hiánya, helyes összeg, új böngésző-
+  környezetben visszatöltés szimulált felhőadatból, 390 px mobilnézet.
+- Tényleges helyi A4 PDF előállítása és szövegének ellenőrzése.
+- A teszt a helyi production buildet és kontrollált auditadatokat
+  használta; az éles 2.1 Vercel telepítését, a valódi Neon-mentést és
+  az új ajánlati folyamatot élesben a telepítés után kell ellenőrizni.

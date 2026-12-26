@@ -214,3 +214,15 @@
 .audit-form .field{grid-column:1/-1}
 .audit-form .btn{width:100%;white-space:normal;min-width:0}
 @media(max-width:600px){.audit-form{grid-template-columns:1fr}}
+
+/* 2.1 — measured, add-only Cívis offer suggestions */
+.offer-visibility{margin:18px 0;padding:16px;border:1px solid #d5e5dc;border-radius:12px;background:#f3f8f4;min-width:0}
+.offer-visibility h3{margin:0;color:#163f31;font-size:16px}
+.offer-visibility .section-head{flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.offer-suggest-list{display:grid;gap:8px;margin:12px 0}
+.offer-suggest{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px;background:#fff;border:1px solid #dce8df;border-radius:9px;cursor:pointer}
+.offer-suggest input{margin-top:3px;accent-color:#08684e;width:17px;height:17px}
+.offer-suggest strong{display:block;color:#193e30;font-size:14px}
+.offer-suggest small{display:block;margin-top:3px;font-size:12px;color:#51665a;overflow-wrap:anywhere;line-height:1.45}
+.offer-line .section-head{flex-wrap:wrap;gap:6px}
+@media(max-width:600px){.offer-visibility{padding:12px}.offer-suggest{grid-template-columns:20px minmax(0,1fr);padding:10px}.offer-suggest .tag{grid-column:2;justify-self:start}}

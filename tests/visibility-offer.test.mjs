@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {randomUUID} from "node:crypto";
+import vm from "node:vm";
+import {CHECKS,cleanVisibility} from "../app/lib/visibility/schema.js";
+import {VISIBILITY_SCOPES,buildVisibilityPlan,availableVisibilityItems,visibilityItemStale} from "../app/lib/visibility/offer-plan.js";
+import {cleanOffer,offerTotals} from "../app/lib/offer-schema.js";
+import {cleanLead,parseChanges} from "../app/lib/lead-schema.js";
+const HOME="https://example.com/";
+const DATE="2026-12-26T17:00:00Z";
+const makeAudit=(status={},date=DATE)=>({version:"1.0",requested:HOME,url:HOME,analyzedAt:date,checks:CHECKS.map(c=>({id:c.id,status:status[c.id]||"pass",evidence:"<script>untrusted evidence</script>"}))});
+const allGaps=makeAudit(Object.fromEntries(CHECKS.map(c=>[c.id,"fail"])));
+const mixed=makeAudit({json:"fail",entity:"warn",web:"fail",desc:"warn",questions:"warn",legal:"warn",oai:"unknown",contact:"fail"});
+const lead={id:"test-210",name:"Teszt <cég>",website:HOME,source:"Kézi rögzítés",status:"Új lead",visibilityAudit:mixed};
+const old={version:1,id:"LF-20261224-ABCDEF12",createdAt:DATE,updatedAt:DATE,state:"ready",issuer:"Cívis Web Stúdió",issuerDetails:"Teszt",recipient:"Régi ügyfél",title:"Korábbi ajánlat",items:[{label:"Kézi tétel",description:"Eredeti tartalom",quantity:1,unitPrice:12000}],taxMode:"gross",validUntil:"2027-01-15",basis:"manual"};
+const source=readFileSync(new URL("../public/leadfinder-1.6.1.js",import.meta.url),"utf8");
+const bootstrap=source.lastIndexOf('\nA(".navbutton").forEach(x=>x.onclick');
+const contextFor=(r)=>{const context=vm.createContext({localStorage:{getItem:key=>key==="leadfinder.leads"?JSON.stringify([r]):null,setItem(){}},URL,crypto:{randomUUID},setTimeout,clearTimeout,console});vm.runInContext(source.slice(0,bootstrap),context);return context};
+const evaluate=(c,code)=>JSON.parse(JSON.stringify(vm.runInContext(code,c)));
+
+test("all 23 rules are mapped exactly once into eight bounded, unpriced and prioritized groups",()=>{
+ const all=VISIBILITY_SCOPES.flatMap(s=>s.checks);assert.equal(new Set(all).size,23);
+ assert.deepEqual([...all].sort(),CHECKS.map(c=>c.id).sort());
+ const plan=buildVisibilityPlan(allGaps,HOME);assert.equal(plan.status,"ready");assert.equal(plan.items.length,8);
+ assert.ok(plan.items.every(i=>i.quantity===1&&i.unitPrice===null&&i.description.length<=1000));
+ assert.ok(plan.items.every(i=>i.visibilitySource.website===HOME));
+ assert.equal(plan.items.find(i=>i.visibilitySource.serviceId==="crawl").visibilitySource.priority,"high");
+ assert.ok(plan.items.find(i=>i.visibilitySource.serviceId==="crawl").description.includes("szándékos tiltásokat nem oldjuk fel"));
+ assert.ok(plan.items.every(i=>!i.description.includes("<script>")));
+});
+test("fails and warnings only, unknown never sold as gap, related gaps grouped, minor legal warning optional",()=>{
+ const plan=buildVisibilityPlan(mixed,HOME);assert.equal(plan.status,"ready");assert.ok(plan.audit.coverage>=80);
+ const ids=plan.items.map(i=>i.visibilitySource.serviceId);assert.ok(ids.includes("schema"));assert.ok(!ids.includes("crawl"));
+ assert.equal(plan.items.filter(i=>i.visibilitySource.serviceId==="schema").length,1);assert.equal(plan.items[0].visibilitySource.serviceId,"schema");
+ assert.equal(plan.items.find(i=>i.visibilitySource.serviceId==="legal").visibilitySource.priority,"optional");
+ assert.ok(plan.items.find(i=>i.visibilitySource.serviceId==="legal").description.includes("Nem jogi tanácsadás"));
+ assert.ok(!plan.items.some(i=>i.signals.includes("OpenAI keresőrobot")));
+ const legal=buildVisibilityPlan(makeAudit({legal:"warn"}),HOME);assert.equal(legal.items.length,1);assert.equal(legal.items[0].visibilitySource.serviceId,"legal");
+});
+test("invalid, demo context, changed URL, all pass and limited coverage cannot yield automatic paid suggestions",()=>{
+ assert.equal(buildVisibilityPlan(mixed,"").status,"missing");
+ assert.equal(buildVisibilityPlan(mixed,"https://changed.example/").status,"missing");
+ assert.equal(buildVisibilityPlan({...mixed,checks:[]},HOME).status,"missing");
+ const low=makeAudit({robots:"unknown",oai:"unknown",google:"unknown",bing:"unknown",legal:"fail"});
+ assert.equal(buildVisibilityPlan(low,HOME).status,"limited");assert.deepEqual(buildVisibilityPlan(low,HOME).items,[]);
+ assert.equal(buildVisibilityPlan(makeAudit(),HOME).status,"clear");assert.deepEqual(buildVisibilityPlan(makeAudit(),HOME).items,[]);
+ assert.equal(buildVisibilityPlan(makeAudit({oai:"unknown"}),HOME).status,"clear");
+});
+test("add-only suggestion list does not duplicate IDs or exact labels, does not mutate prior prices",()=>{
+ const plan=buildVisibilityPlan(mixed,HOME);
+ const existing=[{...plan.items[0],label:"Szerkesztett név",unitPrice:23000},{label:plan.items[1].label.toUpperCase(),unitPrice:42000}];
+ const snapshot=structuredClone(existing);const remaining=availableVisibilityItems(plan,existing);
+ assert.equal(remaining.length,plan.items.length-2);assert.deepEqual(existing,snapshot);
+ assert.equal(availableVisibilityItems(plan,plan.items).length,0);
+ assert.equal(visibilityItemStale(plan.items[0],plan.audit,HOME),false);
+ assert.equal(visibilityItemStale(plan.items[0],cleanVisibility(makeAudit({}, "2026-12-27T17:00:00Z"),HOME),HOME),true);
+ assert.equal(visibilityItemStale(plan.items[0],plan.audit,"https://changed.example"),true);
+});
+test("provenance and unpriced draft survive server schema, cloud change parser and client cleaning; old offers unchanged",()=>{
+ const plan=buildVisibilityPlan(mixed,HOME);
+ const offer=cleanOffer({...old,basis:"visibility",items:plan.items,state:"ready"});
+ assert.equal(offer.state,"draft");assert.equal(offer.basis,"visibility");assert.equal(offerTotals(offer).total,null);
+ assert.deepEqual(offer.items[0].visibilitySource,plan.items[0].visibilitySource);
+ const clean=cleanLead({...lead,offer});assert.deepEqual(parseChanges({upserts:[clean],deletes:[]}).upserts[0].offer,offer);
+ assert.equal(cleanLead({...lead,demo:true,offer}).offer,undefined);
+ assert.ok(!("visibilitySource" in cleanOffer(old).items[0]));
+ assert.ok(!("visibilitySource" in cleanOffer({...old,items:[{...old.items[0],visibilitySource:{serviceId:"fake",analyzedAt:DATE,website:HOME,priority:"high"}}]}).items[0]));
+ const c=contextFor({...lead,offer});assert.deepEqual(evaluate(c,"cleanOfferClient(leads[0].offer)"),offer);
+ assert.deepEqual(evaluate(c,"visibilityOfferTools.buildVisibilityPlan(leads[0].visibilityAudit,leads[0].website)"),plan);
+});
+test("new browser draft auto-prefills relevant items, existing offers and calculator pricing take precedence",()=>{
+ const c=contextFor(lead);const draft=evaluate(c,"newOffer(leads[0])");
+ assert.equal(draft.basis,"visibility");assert.ok(draft.items.every(i=>i.unitPrice===null));assert.equal(draft.taxMode,"unset");
+ assert.equal(vm.runInContext("leads[0].offer",c),undefined);
+ const html=vm.runInContext("offerEditor(newOffer(leads[0]),leads[0])",c);
+ assert.ok(html.includes("Mentett Cívis AI-elemzés")&&html.includes("Minden javasolt szolgáltatás")&&html.includes("Cívis · Magas"));
+ assert.ok(!html.includes("<script>"));
+ const existing=contextFor({...lead,offer:old});
+ assert.deepEqual(evaluate(existing,"prepareOffer(leads[0]);offerDraft"),cleanOffer(old));
+ assert.ok(vm.runInContext("offerEditor(offerDraft,leads[0])",existing).includes("Kijelölt javaslatok hozzáadása"));
+ const quote=contextFor({...lead,id:"civis-1",source:"Cívis Web Stúdió · webes ajánlatkérés",notes:"Csomag: START\nKiegészítők: Nincs\nBecsült egyszeri fejlesztési díj: 39 900 Ft"});
+ const out=evaluate(quote,"newOffer(leads[0])");assert.equal(out.items[0].unitPrice,39900);assert.equal(out.basis,"manual");
+});
+test("browser low coverage and all-pass messaging, stale audit notice, PDF content escaped",()=>{
+ const low=contextFor({...lead,visibilityAudit:makeAudit({robots:"unknown",oai:"unknown",google:"unknown",bing:"unknown"})});
+ assert.ok(vm.runInContext("offerEditor(newOffer(leads[0]),leads[0])",low).includes("80% alatti lefedettség"));
+ assert.notEqual(evaluate(low,"newOffer(leads[0])").basis,"visibility");
+ const clear=contextFor({...lead,visibilityAudit:makeAudit()});
+ assert.ok(vm.runInContext("offerEditor(newOffer(leads[0]),leads[0])",clear).includes("Nem generálunk indokolatlan"));
+ assert.equal(evaluate(clear,"newOffer(leads[0])").basis,"manual");
+ const c=contextFor(lead);
+ const view=vm.runInContext('offerDraft=newOffer(leads[0]);leads[0].website="https://changed.example";offerEditor(offerDraft,leads[0])',c);
+ assert.ok(view.includes("Korábbi auditforrás"));
+ const pdf=vm.runInContext('offerDraft.recipient="<script>bad</script>";offerDocument(offerDraft)',c);
+ assert.ok(pdf.includes("TERVEZET")&&pdf.includes("Strukturált üzleti adatok")&&pdf.includes("&lt;script&gt;")&&!pdf.includes("<script>"));
+});
