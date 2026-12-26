@@ -1,0 +1,33 @@
+// Canonical fixed catalog of Cívis Visibility 1.0 (23 checks), shared by server and browser.
+export const CATEGORIES = [{"id":"seo","name":"Technikai SEO","weight":30,"description":"Indexelhetőség, metaadatok és oldalstruktúra."},{"id":"access","name":"AI-hozzáférés","weight":25,"description":"A kezdőlapra vonatkozó robots.txt szabályok."},{"id":"schema","name":"Strukturált adatok","weight":20,"description":"JSON-LD és a vállalkozást leíró entitások."},{"id":"content","name":"Tartalmi felkészültség","weight":15,"description":"Géppel olvasható tartalom és kérdés-válasz jelek."},{"id":"trust","name":"Hitelességi jelek","weight":10,"description":"Megtalálható kapcsolat, jogi információk és identitás."}];
+export const CHECKS = [{"id":"https","category":"seo","title":"Biztonságos HTTPS","weight":4,"advice":"Használj érvényes HTTPS-t és irányítsd át a HTTP-forgalmat."},{"id":"index","category":"seo","title":"Indexelési direktíva","weight":6,"advice":"Ha nyilvános az oldal, ellenőrizd a robots meta és X-Robots-Tag beállítást."},{"id":"title","category":"seo","title":"Egyértelmű oldalcím","weight":4,"advice":"Adj egyedi, tartalmat leíró oldalcímet; a hossz irányadó, nem rangsorolási szabály."},{"id":"desc","category":"seo","title":"Meta leírás","weight":3,"advice":"Írj rövid, informatív, egyedi leírást."},{"id":"h1","category":"seo","title":"Főcímsor (H1)","weight":3,"advice":"Használj jól azonosítható főcímet és következetes címsor-hierarchiát."},{"id":"canonical","category":"seo","title":"Kanonikus URL","weight":3,"advice":"Hivatkozz az oldal preferált URL-jére; ellenőrizd az átirányításokat."},{"id":"mobile","category":"seo","title":"Mobil viewport","weight":2,"advice":"Állíts be eszközszélességhez igazodó viewportot. Ez nem mobilfelület-teszt."},{"id":"lang","category":"seo","title":"Nyelv megjelölése","weight":2,"advice":"Jelöld az oldal nyelvét, például lang=\"hu\"."},{"id":"sitemap","category":"seo","title":"XML webhelytérkép jele","weight":3,"advice":"Tegyél közzé érvényes XML sitemapet, és add meg a robots.txt-ben. Ez az ellenőrzés a sitemap szerkezeti jelét keresi, nem validál minden URL-t."},{"id":"robots","category":"access","title":"Robots.txt értelmezhetősége","weight":4,"advice":"Tedd közzé a tudatosan meghatározott robot-szabályokat."},{"id":"oai","category":"access","title":"OpenAI keresőrobot","weight":8,"advice":"Ha szeretnél megjelenni az OpenAI keresőjében, ellenőrizd az OAI-SearchBot szabályait."},{"id":"google","category":"access","title":"Googlebot","weight":8,"advice":"Ellenőrizd, hogy a Google feltérképezheti-e a nyilvános tartalmat."},{"id":"bing","category":"access","title":"Bingbot","weight":5,"advice":"Ellenőrizd a Bingbot hozzáférését."},{"id":"json","category":"schema","title":"Feldolgozható JSON-LD jelenléte","weight":9,"advice":"Használj érvényes JSON-LD adatot; ellenőrizd az értékeket és a releváns típusokat."},{"id":"entity","category":"schema","title":"Vállalkozás vagy személy entitása","weight":7,"advice":"Adj meg a vállalkozásnak megfelelő Schema.org típust, ne csak kulcsszavakat."},{"id":"web","category":"schema","title":"Weboldal vagy weblap entitás","weight":4,"advice":"Ha releváns, egészítsd ki WebSite vagy WebPage entitással."},{"id":"text","category":"content","title":"Szerveroldali szöveges tartalom","weight":6,"advice":"Legyen érdemi, jól olvasható szolgáltatásleírás a kezdeti HTML-ben. A szószám csak diagnosztikai jel."},{"id":"headings","category":"content","title":"Tagolt tartalom","weight":4,"advice":"Bontsd a tartalmat értelmes alcímekre."},{"id":"questions","category":"content","title":"Kérdés-válasz tartalom jele","weight":3,"advice":"Válaszolj a valós ügyfélkérdésekre; a GYIK jel önmagában nem minőségmérés."},{"id":"links","category":"content","title":"Belső navigációs linkek","weight":2,"advice":"Tegyél közzé jól elérhető szolgáltatási és információs aloldalakat."},{"id":"contact","category":"trust","title":"Kapcsolat elérhetősége","weight":4,"advice":"Adj meg könnyen elérhető, valós kapcsolati adatokat."},{"id":"legal","category":"trust","title":"Jogi és adatkezelési oldal jele","weight":3,"advice":"Helyezz el a vállalkozásodra vonatkozó, valós jogi információkat."},{"id":"identity","category":"trust","title":"Azonosítható márka jele","weight":3,"advice":"Legyen konzisztens a cégnév és a vállalkozási identitás."}];
+export const ENGINE_VERSION = "civis-visibility/1.0";
+export const SCOPE = "Nyilvános kezdőlap letöltött HTML-je, HTTP-fejlécek, robots.txt és egy XML sitemap. Nem teljes webhely-crawl, nem böngészős renderelés és nem AI-említésmérés.";
+const VALUES = {pass:1,warn:0.5,fail:0,unknown:null};
+const str = (v,n) => typeof v==="string"?v.slice(0,n):"";
+function webUrl(raw){
+ if(typeof raw!=="string"||raw.length>2048)return "";
+ try{const u=new URL(raw);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password&&!u.port&&u.hostname.includes(".")?u.href:""}catch{return ""}
+}
+export function homepage(raw){
+ const value=webUrl(raw);
+ if(!value)return "";
+ const u=new URL(value);u.pathname="/";u.search="";u.hash="";u.hostname=u.hostname.replace(/\.$/,"");return u.href;
+}
+export function cleanVisibility(raw,website){
+ if(!raw||typeof raw!=="object"||raw.version!=="1.0"||(raw.engineVersion!==undefined&&raw.engineVersion!==ENGINE_VERSION)||!Array.isArray(raw.checks)||raw.checks.length!==CHECKS.length)return null;
+ const requested=homepage(raw.requested),finalUrl=webUrl(raw.url);
+ if(!requested||!finalUrl||!Number.isFinite(Date.parse(raw.analyzedAt))||(website!==undefined&&homepage(website)!==requested))return null;
+ const supplied=new Map(raw.checks.map(c=>[c?.id,c]));
+ if(supplied.size!==CHECKS.length||CHECKS.some(c=>!Object.hasOwn(VALUES,supplied.get(c.id)?.status)))return null;
+ const checks=CHECKS.map(c=>({...c,status:supplied.get(c.id).status,evidence:str(supplied.get(c.id).evidence,320)}));
+ let weight=0,points=0;
+ const categories=CATEGORIES.map(c=>{
+  const items=checks.filter(i=>i.category===c.id),total=items.reduce((n,i)=>n+i.weight,0),measured=items.reduce((n,i)=>n+(i.status==="unknown"?0:i.weight),0),earned=items.reduce((n,i)=>n+(VALUES[i.status]??0)*i.weight,0);
+  weight+=c.weight*measured/total;points+=c.weight*earned/total;
+  return {...c,score:measured?Math.round(100*earned/measured):null,coverage:Math.round(100*measured/total)};
+ });
+ const gptBot=["allowed","blocked","unknown"].includes(raw.metadata?.gptBot)?raw.metadata.gptBot:"unknown";
+ const coverage=Math.round(weight),score=weight?Math.round(100*points/weight):null;
+ return {version:"1.0",engineVersion:ENGINE_VERSION,requested,url:finalUrl,analyzedAt:new Date(raw.analyzedAt).toISOString(),score,coverage,categories,checks,metadata:{gptBot},scope:SCOPE};
+}

@@ -1,0 +1,36 @@
+LEADFINDER 2.0.0 – VÉGLEGES FRISSÍTŐCSOMAG
+2026. december 26.
+
+A működő LeadFinder 1.8-as verzió frissítésére.
+Ez nem új projekt: csak az új és módosított fájlokat tartalmazza,
+közvetlenül a projekt gyökérmappájának megfelelő szerkezetben.
+
+TELEPÍTÉS
+1. Készíts mentést a jelenlegi LeadFinder mappádról.
+2. Csomagold ki a ZIP-et.
+3. A ZIP teljes tartalmát másold a meglévő LeadFinder projekt gyökerébe.
+   A fájlok felülírását engedélyezd, a többi meglévő fájlt ne töröld.
+   Ha az 1.8-as integráció óta módosítottad az érintett fájlokat,
+   felülírás előtt ellenőrizd az eltéréseket (FAJL_ELLENORZES.tsv).
+4. A megszokott Git commit és push a jelenlegi ágadon.
+   git add .
+   git commit -m "LeadFinder 2.0.0 - Civis AI Engine"
+   git push
+5. Vercel sikeres build után lépj be, Webaudit → Cívis AI-elemzés (23),
+   próbáld ki a civiswebstudio.hu címet, majd egy teszt leaden ellenőrizd
+   a két audit külön mentését. Hibánál állítsd vissza a korábbi Vercel
+   deploymentet. Új tesztág létrehozása nem szükséges.
+
+NINCS MÓDOSÍTANDÓ SQL. A meglévő Neon és Vercel környezeti változók
+maradnak. A Cívis Webstúdió projektet nem kell módosítani.
+Ne töröld a .git, .env, db mappákat/fájlokat.
+A meglévő 9 szabályos audit, Lead CRM, ajánlatkészítő és a Cívis
+leadimport továbbra is rendelkezésre áll.
+Új: 23 szabály, 5 kategória, külön eredmény, lefedettség, CSV és backup.
+
+ELLENŐRZÖTT: 48/48 automatikus teszt, production build, böngészős
+felület és szimulált mentés. A helyi külső weboldal-lekérés 502-es
+hibát adott; a valós webes lekérés és Neon-mentés ellenőrzése
+telepítés után még szükséges. A jelenlegi tényleges Git-forrást
+byte-onként nem tudtuk összevetni a mentett 1.8-as forrással.
+A csomag nem hajt végre éles módosítást.
