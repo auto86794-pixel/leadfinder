@@ -115,3 +115,15 @@ tárolódnak, külön JSON-export/import lehetőséggel. A mentett ajánlati ár
 a kedvezmény és a havi díjtípus a meglévő Neon JSONB payloadban maradnak.
 Nincs új adatbázis-migráció vagy fizetős AI-hívás. A régi verziójú
 ajánlatok alapértelmezésben egyszeri, kedvezmény nélküli ajánlatok.
+
+## 2.3.0 – közös felhőalapú szolgáltatási árkatalógus
+A db/004_price_catalog.sql egyetlen új singleton táblát hoz létre a LeadFinder
+meglévő Neon adatbázisában. Az admin /api/catalog GET/PUT bejelentkezést és
+mutációnál azonos origint igényel. A mentés és közzététel külön művelet,
+optimista revízió-ellenőrzéssel. A /api/public-prices GET kizárólag publikált,
+fix szolgáltatássorokat és árakat ad vissza, más ügyfél- vagy tervezetadat nélkül.
+A Cívis oldalon az önálló /arak oldal ezt a nyilvános JSON-felületet olvassa.
+A közzététel legfeljebb 60 másodperces CDN-gyorsítótárazást használhat.
+A meglévő 2.2 böngészőkatalógus csak szerkesztési tervezetként importálódik,
+nem írja felül a Neonban meglévő katalógust és magától nem jelenik meg nyilvánosan.
+A 19 előkészített javasolt ár csak gombnyomásra kerül a szerkesztőbe.

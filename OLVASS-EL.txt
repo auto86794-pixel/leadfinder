@@ -1,35 +1,5 @@
-LEADFINDER 2.2.0 – INTELLIGENS ÁRKATALÓGUS ÉS CSOMAGAJÁNLÓ
-2026. december 26.
-
-Frissítés a működő 2.1.0 verzióról:
-1. Készíts mentést a régi projektedről, és a CRM-ben töltsd le a JSON-mentést.
-2. Bontsd ki ezt a ZIP-et. A gyökérben lévő teljes projektet másold a
-   jelenlegi LeadFinder Git mappádba, felülírással. A .git mappádat,
-   saját .env.local fájlodat és a Vercel Environment Variables beállításait
-   ne töröld és ne írd felül.
-3. Ellenőrizd a Git változásokat, commit: LeadFinder 2.2.0 Arlista es csomagajanlo.
-   Push a megszokott Git/Vercel folyamatban. Nem kell külön tesztág.
-4. Várd meg a Vercel zöld READY állapotát és frissítsd az oldalt.
-5. Ajánlatok > Szolgáltatási árkatalógus: válaszd ki az árkezelést,
-   szükség esetén ÁFA mértékét, és add meg a saját jóváhagyott árakat.
-   A katalógus üresen indul; szándékosan nincs fiktív listaár.
-6. Mentés után az új audit/AI-tervezetben az egyező tételek automatikusan
-   árazódnak. A főoldali START/BUSINESS/DIGITAL PRO kalkulációt nem írjuk át.
-7. Alap = magas; Üzleti = magas + normál; Prémium = összes mért javítási jel.
-   A még nem mentett, érintetlen audit-tervezetnél csomagválasztás lehetséges;
-   szerkesztett vagy mentett ajánlatnál csak hiányzó tételeket adunk hozzá.
-   Nincs automatikus értékesítési vagy e-mail küldési művelet.
-8. Az egyszeri és havi tételek külön összegződnek. A százalékos kedvezmény
-   mindkét díjtípusra vonatkozik; nettó módnál az ÁFA a kedvezmény után számítódik.
-   A havi díj nem része az egyszeri végösszegnek, nincs feltételezett futamidő.
-9. A mentett ajánlat az eredeti árat tárolja, az árkatalógus későbbi változtatása
-   nem módosítja a korábbi ajánlatot. A havi tételek és kedvezmény a meglévő
-   JSON-adatokban kerülnek a Neonba; NINCS új SQL vagy környezeti változó.
-10. Az árkatalógus böngészőnként helyi: export/import gombbal hordozható és
-    menthető. A CRM backup nem tartalmazza a katalógust, külön exportáld.
-11. A Nyomtatás / PDF gomb böngészőből menti a dokumentumot; nincs e-mail küldés.
-12. A 2.2.0-t helyi builddel és fiktív adatokkal teszteltük; a valós Neon
-    és Vercel ellenőrzés a telepítés után következik.
-
-Fontos: ha visszaállsz 2.1.0-ra, ne szerkessz benne 2.2-ben mentett havi/kedvezményes
-ajánlatot; a régi séma nem ismeri ezeket a mezőket.
+LEADFINDER 2.3.0 – KÖZÖS ÁRKATALÓGUS
+A közös csomag gyökér OLVASS-EL.txt fájljában szerepel az élesítés sorrendje.
+A LeadFinder 2.2.0 teljes forrására épül, új db/004_price_catalog.sql migrációval.
+A jelenlegi Git .git mappája, .env.local és Vercel változói maradnak.
+Az ügyféladatokat a migráció nem érinti; a nyilvános végpont csak publikált árakat ad.

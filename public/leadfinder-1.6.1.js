@@ -599,13 +599,44 @@ function cleanCatalog(v){
  const rates=Object.fromEntries(catalogRows.map(r=>[r.id,catalogPrice(v?.rates?.[r.id])]));
  return {version:1,mode,vatRate:rate,rates};
 }
-let priceCatalog=cleanCatalog(get("priceCatalog220",null)),catalogOpen=false;
+const suggestedRates={security:9900,crawl:12900,metadata:14900,schema:14900,content:19900,questions:12900,trust:9900,legal:7900,verify_presence:4900,website_consult:9900,technical_seo:9900,mobile_check:7900,structured_data:9900,social_preview:7900,https_check:4900,indexing_check:7900,broader_audit:19900,contact_verify:4900,maintenance:9900};
+let priceCatalog=cleanCatalog(null),catalogOpen=false,catalogEdit=null,catalogRemote=null,catalogLoading=false,catalogError="";
+function showCatalogStatus(){
+ if(page==="offers")render();
+}
+async function refreshCatalog(){
+ if(catalogLoading)return;catalogLoading=true;catalogError="";
+ try{
+  const data=await requestCloud("/api/catalog");
+  if(!Number.isSafeInteger(data.revision))throw Error();
+  catalogRemote=data;priceCatalog=cleanCatalog(data.draft);
+  // An old browser-local catalog is a migration candidate, never automatically saved or published.
+  if(!data.draft&&!catalogEdit){const old=cleanCatalog(get("priceCatalog220",null));if(catalogConfigured(old))catalogEdit=old}
+ }catch{catalogError="A közös árkatalógus nem elérhető. Ellenőrizd a 004-es SQL-t vagy próbáld újra."}
+ finally{catalogLoading=false;showCatalogStatus()}
+}
+async function catalogChange(action,catalog){
+ if(catalogLoading||!catalogRemote||catalogError){toast("Először frissítsd a felhőkapcsolatot.");return}
+ catalogLoading=true;
+ try{
+  const response=await fetch("/api/catalog",{method:"PUT",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,revision:catalogRemote.revision,catalog})});
+  const data=await response.json();if(!response.ok){if(response.status===409)catalogError="Mentési ütközés. Exportáld a saját tervezeted, majd frissíts.";throw Error(data.error||"Mentési hiba.")}
+  catalogRemote=data;priceCatalog=cleanCatalog(data.draft);catalogEdit=null;
+  toast(action==="publish"?"Az árlista közzétéve.":action==="unpublish"?"Nyilvános árlista visszavonva.":"Árkatalógus mentve a Neonba. A nyilvános árlista nem változott.");
+ }catch(e){toast(e.message||"Az árkatalógus mentése nem sikerült.")}
+ finally{catalogLoading=false;showCatalogStatus()}
+}
+function readCatalogForm(){
+ const rate=$("#catalogVat").value,mode=$("#catalogMode").value;
+ return cleanCatalog({mode,vatRate:rate===""?null:Number(rate),rates:Object.fromEntries(A("[data-catalog-id]").map(el=>[el.dataset.catalogId,el.value===""?null:Number(el.value)]))});
+}
+
 function catalogConfigured(c=priceCatalog){return c.mode!=="unset"&&(c.mode!=="net"||c.vatRate!==null)}
 function catalogMatch(i){
  return catalogRows.find(r=>r.label===i.label&&Boolean(r.monthly)===(i.billing==="monthly")&&(!i.visibilitySource||i.visibilitySource.serviceId===r.id));
 }
 function catalogFill(o,c=priceCatalog,eligible=o.items){
- if(!catalogConfigured(c))return {count:0,reason:"setup"};
+ if(!catalogConfigured(c)||(c===priceCatalog&&(!catalogRemote||catalogError)))return {count:0,reason:"setup"};
  if(o.taxMode!=="unset"&&(o.taxMode!==c.mode||(c.mode==="net"&&o.vatRate!==c.vatRate)))return {count:0,reason:"tax"};
  if(o.taxMode==="unset"&&o.items.some(i=>i.unitPrice!==null))return {count:0,reason:"tax"};
  const rows=eligible.filter(i=>i.unitPrice===null&&catalogPrice(c.rates[catalogMatch(i)?.id])!==null);
@@ -619,8 +650,8 @@ function packageItems(plan,id){
  return p&&plan?.status==="ready"?plan.items.filter(i=>p.levels.includes(i.visibilitySource.priority)):[];
 }
 function catalogPanel(){
- const c=priceCatalog, count=Object.values(c.rates).filter(x=>x!==null).length;
- return '<section class="card catalog-card"><details id="catalogDetails" '+(catalogOpen?"open":"")+'><summary><strong>Szolgáltatási árkatalógus</strong><span class="tag '+(count?"good":"")+'">'+H(count)+' / '+catalogRows.length+' árazva</span></summary><p class="smallnote">Saját jóváhagyott díjaid. Az árkatalógus ebben a böngészőben mentődik; a kész ajánlatok továbbra is a Neonba kerülnek. Üres ár = nincs ár; 0 Ft = díjmentes tétel.</p><form id="catalogForm"><div class="formgrid"><div class="field"><label for="catalogMode">Egységes árkezelés</label><select id="catalogMode">'+["unset","gross","net","no_vat"].map((m,n)=>'<option value="'+m+'" '+(m===c.mode?"selected":"")+'>'+["Nincs megadva","Bruttó","Nettó + ÁFA","ÁFA nélküli díj"][n]+'</option>').join("")+'</select></div><div class="field"><label for="catalogVat">ÁFA (%)</label><input id="catalogVat" type="number" min="0" max="100" step="0.01" value="'+H(c.vatRate??"")+'" '+(c.mode==="net"?"required":"disabled")+'></div></div><div class="catalog-list">'+catalogRows.map(r=>'<label class="catalog-row"><span>'+H(r.label)+'<small>'+ (r.monthly?"Havi díj":"Egyszeri díj")+'</small></span><input aria-label="'+H(r.label)+' egységár" type="number" min="0" max="100000000" step="1" data-catalog-id="'+H(r.id)+'" value="'+H(c.rates[r.id]??"")+'" placeholder="Ft"></label>').join("")+'</div><div class="actions"><button class="btn primary" type="submit">Árkatalógus mentése</button><button type="button" class="btn" id="catalogExport">Árkatalógus export</button><button type="button" class="btn" id="catalogImport">Árkatalógus import</button><input id="catalogFile" type="file" accept=".json,application/json" hidden></div></form></details></section>';
+ const c=catalogEdit||priceCatalog, count=Object.values(c.rates).filter(x=>x!==null).length;
+ return '<section class="card catalog-card"><details id="catalogDetails" '+(catalogOpen?"open":"")+'><summary><strong>Szolgáltatási árkatalógus</strong><span class="tag '+(count?"good":"")+'">'+H(count)+' / '+catalogRows.length+' árazva</span></summary><p class="smallnote">Közös Neon árkatalógus. A mentés csak a belső árakat frissíti; a nyilvános árlista külön közzététellel változik. Üres ár = nincs ár; 0 Ft = díjmentes tétel.</p><p class="smallnote" id="catalogCloudStatus">'+H(catalogLoading?"Felhőkapcsolat folyamatban…":catalogError||(!catalogRemote?"Betöltés…":catalogRemote.published?"Nyilvános árlista közzétéve"+(catalogRemote.hasChanges?" · van közzé nem tett módosítás":""):"Nyilvános árlista nincs közzétéve"))+'</p><p class="smallnote" id="catalogEditStatus">'+(catalogEdit?"Nem mentett árlista-tervezet.":"")+'</p><div class="actions"><button type="button" class="btn small" id="catalogRefresh">Felhőből frissítés</button><button type="button" class="btn small" id="catalogSuggested">Javasolt induló árak betöltése</button><a class="btn small" href="https://civiswebstudio.hu/arak" target="_blank" rel="noopener">Nyilvános árlista</a></div><p class="smallnote">A 19 szolgáltatásra vonatkozik. A START / BUSINESS / DIGITAL PRO csomagok külön maradnak.</p><form id="catalogForm"><div class="formgrid"><div class="field"><label for="catalogMode">Egységes árkezelés</label><select id="catalogMode">'+["unset","gross","net","no_vat"].map((m,n)=>'<option value="'+m+'" '+(m===c.mode?"selected":"")+'>'+["Nincs megadva","Bruttó","Nettó + ÁFA","ÁFA nélküli díj"][n]+'</option>').join("")+'</select></div><div class="field"><label for="catalogVat">ÁFA (%)</label><input id="catalogVat" type="number" min="0" max="100" step="0.01" value="'+H(c.vatRate??"")+'" '+(c.mode==="net"?"required":"disabled")+'></div></div><div class="catalog-list">'+catalogRows.map(r=>'<label class="catalog-row"><span>'+H(r.label)+'<small>'+ (r.monthly?"Havi díj":"Egyszeri díj")+'</small></span><input aria-label="'+H(r.label)+' egységár" type="number" min="0" max="100000000" step="1" data-catalog-id="'+H(r.id)+'" value="'+H(c.rates[r.id]??"")+'" placeholder="Ft"></label>').join("")+'</div><div class="actions"><button class="btn primary" type="submit" '+(catalogLoading||!catalogRemote||catalogError?"disabled":"")+'>Árkatalógus mentése (belső)</button><button type="button" class="btn primary" id="catalogPublish" '+(catalogLoading||!catalogRemote||catalogError||catalogEdit||!catalogConfigured(priceCatalog)||!Object.values(priceCatalog.rates).some(x=>x!==null)?"disabled":"")+'>Közzététel a weboldalon</button><button type="button" class="btn danger" id="catalogUnpublish" '+(catalogLoading||!catalogRemote?.published||catalogError||catalogEdit?"disabled":"")+'>Közzététel visszavonása</button><button type="button" class="btn" id="catalogExport">Árkatalógus export</button><button type="button" class="btn" id="catalogImport">Árkatalógus import</button><input id="catalogFile" type="file" accept=".json,application/json" hidden></div></form></details></section>';
 }
 function pricingPanel(o,r){
  const plan=visibilityOfferTools.buildVisibilityPlan(r.visibilityAudit,r.website),fresh=!offerDirty&&!cleanOfferClient(r.offer)&&o.basis==="visibility";
@@ -634,19 +665,26 @@ function pricingPanel(o,r){
 function bindCatalog(){
  const details=$("#catalogDetails");if(!details)return;
  details.addEventListener("toggle",()=>{catalogOpen=details.open});
- $("#catalogMode").onchange=()=>{const el=$("#catalogVat");el.disabled=$("#catalogMode").value!=="net";el.required=!el.disabled;if(el.disabled)el.value=""};
+ const edited=()=>{catalogEdit=readCatalogForm();$("#catalogEditStatus").textContent="Nem mentett árlista-tervezet.";$("#catalogPublish").disabled=true;$("#catalogUnpublish").disabled=true};
+ $("#catalogMode").onchange=()=>{const el=$("#catalogVat");el.disabled=$("#catalogMode").value!=="net";el.required=!el.disabled;if(el.disabled)el.value="";edited()};
+ $("#catalogVat").addEventListener("input",edited);A("[data-catalog-id]").forEach(el=>el.addEventListener("input",edited));
  $("#catalogForm").onsubmit=e=>{
-  e.preventDefault();const rate=$("#catalogVat").value,mode=$("#catalogMode").value;
-  const raw={mode,vatRate:rate===""?null:Number(rate),rates:Object.fromEntries(A("[data-catalog-id]").map(el=>[el.dataset.catalogId,el.value===""?null:Number(el.value)]))};
-  const c=cleanCatalog(raw);if(!catalogConfigured(c)){toast("Válaszd ki az árkezelést és szükség esetén az ÁFA mértékét.");return}
-  if(set("priceCatalog220",c)){priceCatalog=c;catalogOpen=false;render();toast("Árkatalógus mentve ebben a böngészőben.")}
+  e.preventDefault();const c=readCatalogForm();
+  if(!catalogConfigured(c)){toast("Válaszd ki az árkezelést és szükség esetén az ÁFA mértékét.");return}
+  catalogEdit=c;void catalogChange("save",c);
  };
- $("#catalogExport").onclick=()=>download("LeadFinder-arkatalogus.json",JSON.stringify(priceCatalog,null,2),"application/json");
+ $("#catalogSuggested").onclick=()=>{
+  if(confirm("Betöltöd a 19 javasolt induló díjat a szerkesztőbe? Ez még nem mentés és nem közzététel.")){catalogEdit=cleanCatalog({...readCatalogForm(),rates:suggestedRates});catalogOpen=true;render()}
+ };
+ $("#catalogRefresh").onclick=()=>{if(catalogEdit&&!confirm("Elveted a nem mentett árlistamódosításokat? Előtte exportálhatod őket."))return;catalogEdit=null;void refreshCatalog()};
+ $("#catalogPublish").onclick=()=>{if(!catalogEdit&&confirm("A legutóbb mentett árakat és az árkezelést nyilvánosan megjeleníted a Cívis Web Stúdió oldalán?"))void catalogChange("publish")};
+ $("#catalogUnpublish").onclick=()=>{if(!catalogEdit&&confirm("Visszavonod a nyilvános árlistát? A belső árak és ajánlatok megmaradnak."))void catalogChange("unpublish")};
+ $("#catalogExport").onclick=()=>download("LeadFinder-arkatalogus.json",JSON.stringify(catalogEdit||priceCatalog,null,2),"application/json");
  $("#catalogImport").onclick=()=>$("#catalogFile").click();
  $("#catalogFile").onchange=async e=>{
   try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw Error();const v=JSON.parse(await file.text());
-   if(v.version!==1||!v.rates||!catalogConfigured(cleanCatalog(v))||Object.values(v.rates).some(x=>x!==null&&catalogPrice(x)===null))throw Error();
-   if(confirm("A jelenlegi helyi árkatalógust lecseréled az importált árakra? A mentett ajánlatok nem változnak.")){const c=cleanCatalog(v);if(set("priceCatalog220",c)){priceCatalog=c;catalogOpen=false;render();toast("Árkatalógus importálva.")}}
+   if(v.version!==1||!v.rates||Object.keys(v.rates).length!==catalogRows.length||!catalogRows.every(r=>Object.hasOwn(v.rates,r.id))||Object.values(v.rates).some(x=>x!==null&&catalogPrice(x)===null))throw Error();
+   if(confirm("Betöltöd az importált árakat a szerkesztőbe? A mentett és nyilvános árak még nem változnak.")){catalogEdit=cleanCatalog(v);catalogOpen=true;render();toast("Árkatalógus-tervezet betöltve.")}
   }catch{toast("Az árkatalógus fájl érvénytelen.")}
  };
 }
@@ -743,7 +781,7 @@ function bindOffers(){
   catalogFill(offerDraft,priceCatalog,offerDraft.items.slice(-rows.length));
   touchOffer();render();toast(rows.length+" Cívis javaslat hozzáadva. Az árakat add meg és mentsd az ajánlatot.");
  });
- $("#applyCatalog").onclick=()=>{const result=catalogFill(offerDraft);if(result.count){touchOffer();render();toast(result.count+" ár kitöltve.")}else toast(result.reason==="tax"?"Az ajánlat és a katalógus árkezelése nem egyezik. Ellenőrizd az árkezelést.":result.reason==="setup"?"Először állítsd be és mentsd az árkatalógust.":"Nincs kitölthető, beárazott üres ár.")};
+ $("#applyCatalog").onclick=()=>{const result=catalogFill(offerDraft);if(result.count){touchOffer();render();toast(result.count+" ár kitöltve.")}else toast(result.reason==="tax"?"Az ajánlat és a katalógus árkezelése nem egyezik. Ellenőrizd az árkezelést.":result.reason==="setup"?"Először állítsd be és mentsd a közös árkatalógust.":"Nincs kitölthető, beárazott üres ár.")};
  $("#addMaintenance").onclick=()=>{
   if(offerDraft.items.length>=12||offerDraft.items.some(i=>i.label==="Havi weboldal-karbantartás")){toast("A karbantartás már szerepel vagy a tételkeret betelt.");return}
   offerDraft.items.push({label:"Havi weboldal-karbantartás",description:"A rendszeres karbantartás pontos feladatai, gyakorisága és időtartama egyeztetendő.",quantity:1,unitPrice:null,billing:"monthly"});
@@ -770,12 +808,12 @@ function bindOffers(){
  $("#offerReady").onclick=()=>storeOffer("ready");$("#offerSent").onclick=()=>{if(confirm("Már ténylegesen átadtad az ajánlatot az ügyfélnek? A jelölés nem küld e-mailt."))storeOffer("sent")};$("#offerPrint").onclick=printOffer;
 }
 
-A(".navbutton").forEach(x=>x.onclick=()=>show(x.dataset.page));$("#menuToggle").onclick=()=>$(".sidebar").classList.toggle("open");window.addEventListener("beforeunload",e=>{if(offerDirty){e.preventDefault();e.returnValue=""}});window.addEventListener("hashchange",()=>{const p=location.hash.slice(1);if(p!==page&&names[p])show(p)});show(names[location.hash.slice(1)]?location.hash.slice(1):"kereses");
+A(".navbutton").forEach(x=>x.onclick=()=>show(x.dataset.page));$("#menuToggle").onclick=()=>$(".sidebar").classList.toggle("open");window.addEventListener("beforeunload",e=>{if(offerDirty||catalogEdit){e.preventDefault();e.returnValue=""}});window.addEventListener("hashchange",()=>{const p=location.hash.slice(1);if(p!==page&&names[p])show(p)});show(names[location.hash.slice(1)]?location.hash.slice(1):"kereses");
 
 $("#cloudSync")?.addEventListener("click",()=>{toast("Felhőkapcsolat frissítése…");void syncCloud();void refreshCivis(true)});
 document.querySelector('form[action="/api/auth/logout"]')?.addEventListener("submit",e=>{
  if(pending.size&&!confirm("Vannak még felhőbe nem mentett módosítások. A kilépés után a helyi tartalékban maradnak. Biztosan kilépsz?")){e.preventDefault();return;}
  if(!pending.size){set("leads",[])}
 });
-refreshCloudLabel();void syncCloud();void refreshAI();void refreshCivis(true);
+refreshCloudLabel();void syncCloud();void refreshAI();void refreshCivis(true);void refreshCatalog();
 window.addEventListener("focus",()=>{if(Date.now()-lastCivisCheck>120000)void refreshCivis(true)});
